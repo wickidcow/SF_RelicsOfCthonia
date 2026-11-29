@@ -32,6 +32,7 @@ public final class RelicsOfCthonia extends JavaPlugin implements SlimefunAddon {
         getLogger().info("*               Slimefun Addon Jam 2022 Entry              *");
         getLogger().info("*                     The Nether Theme                     *");
         getLogger().info("************************************************************");
+        getLogger().info("Ancient relics, new adventures! | Maintained by wickidcow");
 
         getConfig().options().copyDefaults();
         saveDefaultConfig();
