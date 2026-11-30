@@ -51,8 +51,8 @@ jobs:
       - name: Verify Paper 26.2 primary compatibility
         run: mvn -B -ntp -Dpaper.version=26.2.build.112-stable clean package --file pom.xml
 
-      - name: Verify Paper 26.3 alpha compatibility
-        run: mvn -B -ntp -Dpaper.version=26.3-rc-3.build.1-alpha clean package --file pom.xml
+      - name: Verify Paper 26.3 stable compatibility
+        run: mvn -B -ntp -Dpaper.version=26.3.build.270-stable clean package --file pom.xml
 
       - name: Rebuild universal release JAR from 1.21.11 baseline
         run: mvn -B -ntp -Dpaper.version=1.21.11-R0.1-SNAPSHOT clean package --file pom.xml
@@ -111,6 +111,7 @@ jobs:
         paper_version:
           - '1.21.11'
           - '26.2'
+          - '26.3'
 
     steps:
       - name: Set up JDK 25
@@ -148,13 +149,8 @@ jobs:
             exit 1
           fi
           curl -fsSL -H "User-Agent: ${USER_AGENT}" -o server/paper.jar "${PAPER_URL}"
-          SFL_RELEASE=$(curl -fsSL -H 'Accept: application/vnd.github+json' -H "User-Agent: ${USER_AGENT}" https://api.github.com/repos/wickidcow/Slimefun-Legacy/releases/latest)
-          SFL_URL=$(echo "${SFL_RELEASE}" | jq -r '.assets[] | select(.name | startswith("Slimefun-Legacy") and endswith(".jar")) | .browser_download_url' | head -n 1)
-          if [ -z "${SFL_URL}" ] || [ "${SFL_URL}" = 'null' ]; then
-            echo 'Could not resolve the latest Slimefun Legacy JAR asset.' >&2
-            exit 1
-          fi
-          curl -fsSL -H "User-Agent: ${USER_AGENT}" -o server/plugins/Slimefun.jar "${SFL_URL}"
+          curl -fsSL --retry 3 -H "User-Agent: ${USER_AGENT}" -o server/plugins/Slimefun.jar https://github.com/wickidcow/Slimefun-Legacy/releases/download/v4.1.82/Slimefun-Legacy4.1.82.jar
+          printf '%s  %s\n' f77e4ee407881165406a1fd9a9da112dea3f79f32a499bbc4873d0fed0dd9522 server/plugins/Slimefun.jar | sha256sum --check --strict
 
       - name: Start Paper and verify plugin enable
         shell: bash
@@ -250,23 +246,14 @@ jobs:
           JAR="dist/${OUTPUT_NAME}"
           NOTES_FILE="docs/releases/${RELEASE_VERSION}.md"
           TITLE="Relics of Cthonia ${RELEASE_VERSION} — Slimefun Legacy"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')" = "$GITHUB_SHA"
+          test -f "$NOTES_FILE"
           if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            TAG_SHA="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${RELEASE_TAG}" --jq '.object.sha')"
-            if [[ "$TAG_SHA" != "$GITHUB_SHA" ]]; then
-              echo "${RELEASE_TAG} is already published from ${TAG_SHA}; not replacing a released version from a different commit."
-              echo 'Bump the Maven project version for the next release.'
-              exit 0
-            fi
-            gh release upload "$RELEASE_TAG" "$JAR" --repo "$GITHUB_REPOSITORY" --clobber
-            if [[ -f "$NOTES_FILE" ]]; then
-              gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --title "$TITLE" --notes-file "$NOTES_FILE"
-            else
-              gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --title "$TITLE"
-            fi
-          else
-            if [[ -f "$NOTES_FILE" ]]; then
-              gh release create "$RELEASE_TAG" "$JAR" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$TITLE" --notes-file "$NOTES_FILE"
-            else
-              gh release create "$RELEASE_TAG" "$JAR" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$TITLE" --notes "Relics of Cthonia ${RELEASE_VERSION} adds Paper 26.3 alpha compile validation while preserving the Java 21 / Paper 1.21.11 universal release baseline and stable runtime smoke tests on Paper 1.21.11 and 26.2."
-            fi
+            echo "Existing release $RELEASE_TAG is immutable; skipping publication."
+            exit 0
           fi
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_TAG" >/dev/null 2>&1; then
+            echo "Refusing to reuse an existing tag" >&2
+            exit 1
+          fi
+          gh release create "$RELEASE_TAG" "$JAR" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$TITLE" --notes-file "$NOTES_FILE"
