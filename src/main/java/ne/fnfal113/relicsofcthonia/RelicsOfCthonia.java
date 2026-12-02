@@ -32,7 +32,7 @@ public final class RelicsOfCthonia extends JavaPlugin implements SlimefunAddon {
         getLogger().info("*               Slimefun Addon Jam 2022 Entry              *");
         getLogger().info("*                     The Nether Theme                     *");
         getLogger().info("************************************************************");
-        getLogger().info("✦ 💎 Loading Relics of Cthonia... ✦ | Maintained by wickidcow");
+        getLogger().info("✦ 💎 Loading Relics of Cthonia... ✦ | Maintained by wickidcow | Support: " + getBugTrackerURL());
 
         getConfig().options().copyDefaults();
         saveDefaultConfig();
@@ -68,6 +68,6 @@ public final class RelicsOfCthonia extends JavaPlugin implements SlimefunAddon {
 
     @Override
     public @Nonnull String getBugTrackerURL() {
-        return "https://github.com/FN-FAL113/RelicsOfCthonia/issues";
+        return "https://github.com/wickidcow/SF_RelicsOfCthonia/issues";
     }
 }
