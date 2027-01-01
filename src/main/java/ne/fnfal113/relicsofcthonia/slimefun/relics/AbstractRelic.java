@@ -82,15 +82,14 @@ public abstract class AbstractRelic extends UnplaceableBlock {
     }
 
     public void postInit() {
-        Utils.replaceLoreValue(templateItem, "%", "&e", "", "%", dropChance * 100);
-        registerRelic();
+        List<String> sourcesLore = new ArrayList<>();
+        List<String> rewardsLore = new ArrayList<>();
+        registerRelic(sourcesLore, rewardsLore);
+        Utils.applyRelicLore(templateItem, dropChance * 100, sourcesLore, piglinRewardAmount, rewardsLore);
         templateItem.lock();
     }
 
-    private void registerRelic() {
-        List<String> sourcesLore = new ArrayList<>();
-        List<String> rewardsLore = new ArrayList<>();
-
+    private void registerRelic(List<String> sourcesLore, List<String> rewardsLore) {
         try {
             FileConfiguration config = CONFIG_MANAGER.getCustomConfig("relic-settings");
             ConfigurationSection section = config.getConfigurationSection(this.getId());
@@ -141,8 +140,8 @@ public abstract class AbstractRelic extends UnplaceableBlock {
 
             if (section.contains("piglin-barter-rewards")) {
                 for (String id : section.getStringList("piglin-barter-rewards")) {
-                    Material material = Material.matchMaterial(id);
                     SlimefunItem item = SlimefunItem.getById(id);
+                    Material material = item == null ? Material.matchMaterial(id) : null;
                     if (item == null && material == null) {
                         RelicsOfCthonia.getInstance().getLogger().warning("Invalid item ID '" + id + "' for relic: " + this.getId());
                         continue;
@@ -163,9 +162,6 @@ public abstract class AbstractRelic extends UnplaceableBlock {
             RelicsOfCthonia.getInstance().getLogger().info("An error has occurred on adding data to relics registry! Please report on github issue tracker!");
             e.printStackTrace();
         }
-
-        Utils.replaceLoreList(templateItem, "Drops on:", "&e", "‣ ", sourcesLore);
-        Utils.replaceLoreList(templateItem, "Possible Piglin reward:", "&a", "‣ " + piglinRewardAmount + "x ", rewardsLore);
     }
 
     public void initSingleSectionSettings(double dropChance, int piglinRewardAmount) {
